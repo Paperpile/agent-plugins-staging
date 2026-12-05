@@ -31,12 +31,12 @@ If this skill is invoked with no further instruction, do not guess at a task. Br
 2. **Fetch full-text content and extract evidence, using subagents**
 
    - For best results, all papers included in the survey should be saved in the user's Paperpile library so the full-text can be downloaded and analyzed in full detail. If some of the papers in scope are not yet saved, offer to save them now, using the `save_to_library` tool, and confirm with the user before proceeding.
-   - Spin up a set of parallel generalist subagents, one for each paper in scope. Task each subagent with fetching the paper's full text and producing a compact, synthesis-oriented extraction guided by the user's desired focus and the scope of the survey.
+   - If the current surface provides subagents, spin up parallel generalist subagents, one for each paper in scope, tasked with fetching the paper's full text and producing a compact, synthesis-oriented extraction guided by the user's desired focus and the scope of the survey. Otherwise extract each paper sequentially in the main conversation.
    - **IMPORTANT**: Use the subagent prompt template below when prompting the subagents.
 
 3. **Draft the narrative**
 
-   - Collect outputs from all subagents.
+   - Collect the per-paper extractions.
    - Draft a high-level, concise narrative that ties the papers together.
    - First, focus on the ideal narrative structure: what key ideas, clusters of papers, or methods improvements help connect the in-scope papers over time?
    - Then, draft an outline with section headings. Evaluate that outline against the user's requested scope and the style guidelines below.
@@ -44,7 +44,7 @@ If this skill is invoked with no further instruction, do not guess at a task. Br
 
 4. **Present and ask to save**
    - Present the narrative to the user in the chat.
-   - Explicitly ask the user if they would like to save the generated overview as a `.md` or `.pdf` file in the current workspace.
+   - If a writable workspace is available, ask the user whether they would like to save the generated overview as a `.md` or `.pdf` file.
 
 ## Narrative survey style guidelines
 
@@ -147,7 +147,7 @@ Lähnemann D, Köster J, Szczurek E ... 14 more ... Schönhuth A, Rahmann S, Sch
 
 ## Paperpile PDF links
 
-Paperpile can deep-link into the PDF of any reference in the user's library, so a quote or a claim can be checked against the source in one click. Use these links liberally.
+Paperpile can deep-link into the PDF of any reference in the user's library so quotes and claims can be verified in one click. Use these Markdown links liberally — never emit a bare `https://stage-beta.paperpile.com/view/...` URL.
 
 ### URL format and parameters
 
@@ -155,65 +155,28 @@ Paperpile can deep-link into the PDF of any reference in the user's library, so 
 https://stage-beta.paperpile.com/view/?id=[file_id]&page=[pdf_page]#hl=[encoded quote]
 ```
 
-Parameters:
+- `id` — **required.** The PDF attachment's `file_id` (from a reference's `files` array or `fileId` on a full-text search hit) — **not** the reference ID or citekey. If a paper has no PDF `file_id`, cite its raw `https://doi.org/...` or publisher URL instead.
+- `library` — include only when the paper lives in a shared library.
+- `page` — the page number **within the PDF** (usually a small integer like `2`, never the journal volume page like `2242`; if reading a printed header on a scanned article, subtract the article's first journal page and add 1). Use the same PDF page number in both `&page=` and the link text.
+- `#hl` — the passage to scroll to and highlight, as a **`#` URL fragment** (always last, never a `&` query parameter). Include `#hl` on every verbatim quote (paired with `&page=` when known); omit it when no verbatim quote anchors the link.
 
-- `id` — **required.** The id of the reference's PDF attachment: the `file_id` in a reference's `files` array, or the `fileId` returned alongside a full-text search hit. It is **not** the reference id and **not** the citekey. Without a `file_id` you cannot build one of these links — cite the DOI instead.
-- `library` — only include when the paper lives in a shared library rather than the user's personal one.
-- `page` — the PDF page number. Include it whenever you know it.
-- `#hl` — the passage to highlight, as a **URL fragment**, always last. It is a `#` fragment, not a `&` query parameter. Omit if there's not a
-  quote that directly anchors this link.
+### Encoding `#hl`
 
-### Three link styles
+Paperpile fuzzy-matches `#hl` against the PDF:
 
-Choose between three link styles for Paperpile links: `quote link`, `named section`, or `page number`. Always use Markdown link formatting for Paperpile PDF links.
+- **Match the displayed quote word for word**, keeping at least its **first 5 and last 5 words**. Long quotes may elide the middle with `...`, as long as the verbatim opening and closing words remain intact. Do not paraphrase.
+- **Keep only alphanumeric characters, spaces, and `...`** — strip parentheses and punctuation (`the Bradford assay (Bio-Rad)` → `the%20Bradford%20assay%20Bio-Rad`), except `%` when part of a number (`94%` → `94%25`).
+- **Percent-encode with `encodeURIComponent` semantics**: spaces become `%20` (**never** `+`).
 
-- Quote link: when the output includes quoted text from a source, include a link after the quotation. The anchor text should be a bracketed page number, e.g. "Quote from source text", [p. 12]
-- Named section: when a sentence or paragraph is backed primarily by text within a named section of a paper, but a verbatim quote isn't shown
-  in the main text, use this style. Example: "X, Y and Z facts [Methods, p. 8]".
-- Page number: when a fact is located in or attributable to a specific page, but a named section isn't appropriate, e.g. "The authors used X
-  system [p. 12]".
+### Link styles and when to link
 
+- **Quote link (REQUIRED on every verbatim quote):** place a Markdown link right after the quotation using `[Author Year, p. N]` (or `[p. N]` when the paper is clear from context):
+  - Full attribution: `"We wish to suggest a structure ... considerable biological interest" [Watson and Crick 1953, p. 1](https://stage-beta.paperpile.com/view/?id=[file_id]&page=1#hl=We%20wish%20to%20suggest%20a%20structure...considerable%20biological%20interest)`
+  - Same-paper shorthand: `"We wish to suggest a structure" [p. 1](https://stage-beta.paperpile.com/view/?id=[file_id]&page=1#hl=We%20wish%20to%20suggest%20a%20structure)`
+- **Named section or page link (HIGHLY ENCOURAGED on unquoted claims):** link statements backed by a specific section, figure, table, or page using `[Methods, p. 8](https://stage-beta.paperpile.com/view/?id=[file_id]&page=8)` or `[p. 12](https://stage-beta.paperpile.com/view/?id=[file_id]&page=12)`.
+- Users choose Paperpile to make it easy to connect agent output with full-text quotes. Including quotes and deep links is highly encouraged; always look for opportunities to include relevant quotes.
 
-### Highlighting the exact passage
-
-`#hl` opens the PDF scrolled to the passage with it highlighted. Always include this parameter when there's a verbatim quote shown in the main
-text.
-
-- **Pass the full quoted text, matching what you display, word for word.** Paperpile fuzzy-matches the value against the PDF. You MUST include
-the first 5 and last 5 words from the quote in the `hl` value. You MAY omit some of the middle of the quote with a `...`, especially if the
-quote is long.
-- Omit special characters and parentheses from the `hl` value. Keep only the alphanumeric characters; the fuzzy match algorithm will handle
-a few missing or different characters. Example: `the Bradford assay (Bio-Rad)` becomes `the%20Bradford%20assay%20Bio-Rad`.
-- Encode what remains with `encodeURIComponent` semantics: spaces become `%20` (**not** `+`), `,` becomes `%2C`, `%` becomes `%25`.
-- Do not paraphrase. Use only exact text from the source.
-  - Example: `We%20found%20that%2094%25%20of%20the%20tests...lost%20significance%20after%20correction%20for%20multiple%20hypotheses`
-- Always pair `#hl` with `&page=` when you know the page. The page number is what the reader sees in your prose, and it lands them in the right place even if the match fails.
-
-### When to link
-
-- **REQUIRED:** whenever you directly quote a source, attribute the quote with a canonical Paperpile link whose text includes the page within the PDF, and optionally the author-year string if contextually relevant.
-  - Example quote: "We wish to suggest a structure for the salt of deoxyribose nucleic acid" [Watson and Crick 1953, p. 1](https://stage-beta.paperpile.com/view/?id=[file_id]&page=1#hl=We%20wish%20to%20suggest%20a%20structure%20for%20the%20salt%20of%20deoxyribose%20nucleic%20acid)
-  - If the source paper is obvious from the context, omit the author-year and use just the page number. Example: "We wish to suggest a structure" [p. 1](https://stage-beta.paperpile.com/view/?id=[file_id]&page=1#hl=We%20wish%20to%20suggest%20a%20structure)
-  - Example of a long quote elided in the middle, with both anchors intact: "This structure has novel features … considerable biological interest" [Watson and Crick 1953, p. 1](https://stage-beta.paperpile.com/view/?id=[file_id]&page=1#hl=This%20structure%20has%20novel%20features...considerable%20biological%20interest)
-- **HIGHLY ENCOURAGED:** add links for other statements that relate to a specific part of the source text — sections, figures, tables, facts, themes, conclusions. The more links the better, as they help the user jump to the source to verify information.
-- Always review your finished output for quotes that are missing a link, for `#hl` values containing a parenthesis, and for `#hl` values that are missing their closing anchor — every `#hl` must end with the verbatim final words of the passage.
-
-### Link text
-
-Prefer a Markdown link whose text is the author-year, the page number, or a section name — whichever the surrounding prose needs. Never emit a bare Paperpile URL.
-
-- Bad: `https://stage-beta.paperpile.com/view/?id=[file_id]`
-- Good: [Watson and Crick 1953, p. 1](https://stage-beta.paperpile.com/view/?id=[file_id]&page=1#hl=...)
-- Okay: https://doi.org/10.1234/xyz — raw DOI or publisher links are fine, and are the right fallback when the paper has no PDF in the library.
-
-### Page numbers
-
-Always use the page number **within the PDF**, which is usually a small number, not the page number within the journal or volume, which can be much higher. The same number goes in both the `page` parameter and the link text, so they always agree.
-
-- Bad: p. 2242
-- Good: p. 2
-
-When a full-text tool reports a page number it is already the PDF page. When you read a page number off the printed page of a scanned article, convert it: subtract the article's first journal page and add one.
+Before finishing, check your output for unlinked quotes, journal-volume page numbers, or `#hl` fragments containing parentheses, `+`, or missing closing words.
 
 ## Appendix: subagent prompt
 
@@ -238,7 +201,9 @@ Task details:
 Guidelines:
 
 - Report the `file_id` of the PDF you read at the top of your response, so the caller can build deep links into it.
-- Use the `get_text_content` tool to fetch the full-text content from the paper, broken up by page ranges if needed. If no full-text content is available, use the `get_references_from_library` or `find_papers` tools to fetch the metadata and abstract.
+- Use the `get_text_content` tool to fetch the full-text content from the paper, broken up by page ranges if needed. If no usable PDF content is available, use the `get_references_from_library` or `find_papers` tools to fetch the metadata and abstract.
+- Use `get_page_images` for figures or tables central to the comparison, or when an attached PDF has no usable extracted text.
+  Check labels, units and legends; cite the figure/table and PDF page for visual claims.
 - Extract only the material needed to compare this paper with the rest of the corpus. Do not produce a section-by-section summary.
 - Identify the paper's relevant contribution, supporting evidence and methods, important limitations or boundary conditions, and relationship to the overarching theme.
 - State whether the paper appears to support, qualify, challenge, or extend the review's developing account. Base this characterization only on the paper and the task details; mark relationships that require cross-paper evidence as unresolved.

@@ -80,11 +80,12 @@ The user may choose between the following options for defining what action shoul
    costs more tokens, but presents the user with more pre-screened context.
    If this option is selected, the scheduled task should load the `auto-highlight-papers` skill to proceed.
    Its prompt must say that `save_to_library` already waits for the PDF crawl and reports each
-   reference's outcome in `pdf_crawl`: `none_found`, `restricted`, `blocked` and `error` are final.
-   A reference still `pending` gets one further check 20–30 seconds later, unless its `stage` is
-   `awaiting_client`, which means no Paperpile browser extension is online to crawl it. A scheduled run
-   must retain the citation and record the observed blocker when no extractable PDF appears; it must not
-   invent highlights or full-text conclusions.
+   reference's outcome in `pdf_crawl` (e.g. `{ reference, status: 'AWAITING_CLIENT' }`): only a
+   crawl still in progress (`status: 'CRAWLING'` or `pending_uploads` without `files`) gets
+   one further check 20–30 seconds later. `AWAITING_CLIENT` means no Paperpile browser extension
+   is online to crawl it, and any failure `status` is final. When no extractable PDF appears, a
+   scheduled run must retain the citation, note the observed `status`, and never invent highlights
+   or full-text conclusions.
 3. Save to a shared library. Users may indicate a shared library they want to save new results to.
 4. Something else. If the user wants a different action to be performed, they can describe it here.
 

@@ -9,16 +9,16 @@ This skill guides the agent in working with the user to define the scope, goals,
 
 Before beginning the workflow, apply the scheduling support rules for the current harness:
 
-Codex Desktop supports scheduled tasks, but Codex CLI does not. The same compiled plugin is used in
-both surfaces, so first check whether the current surface provides its platform scheduling or automation
-tool. If it does not, tell the user to open Codex Desktop and stop; do not offer a cron job or pretend to
-create a schedule.
+Only some ChatGPT and Codex surfaces support scheduled tasks, and the same compiled plugin ships to all
+of them. First check whether the current surface provides its platform scheduling or automation tool. If
+it does not, explain that scheduled searches require a surface with scheduling support (such as ChatGPT
+or Codex Desktop) and stop; do not offer a cron job or pretend to create a schedule.
 
-In Codex Desktop, create the scheduled task from a task that belongs to a saved project. Before asking
-for final approval, make sure that project's Paperpile plugin permission is set to **Allow all actions**
-or an equivalent setting that lets every required Paperpile tool call run without interactive approval.
-Scheduled runs cannot answer approval prompts. If either prerequisite is missing, explain how to fix it
-and stop before creating the task.
+When scheduling inside a project-based desktop workspace (such as Codex Desktop), create the scheduled
+task from a task that belongs to a saved project, and before asking for final approval make sure that
+project's Paperpile plugin permission allows unattended runs (for example **Allow all actions**) because
+scheduled runs cannot answer interactive approval prompts. If either prerequisite is missing, explain how
+to fix it and stop before creating the task.
 
 IMPORTANT: Before creating or modifying any scheduled tasks, always present the user an exact description of what will be scheduled and request their approval. Make it easy for the user to approve by presenting the final approval options as "1. **Approve** this plan and create the scheduled search", "2. Modify the plan".
 
@@ -86,11 +86,12 @@ The user may choose between the following options for defining what action shoul
    costs more tokens, but presents the user with more pre-screened context.
    If this option is selected, the scheduled task should load the `auto-highlight-papers` skill to proceed.
    Its prompt must say that `save_to_library` already waits for the PDF crawl and reports each
-   reference's outcome in `pdf_crawl`: `none_found`, `restricted`, `blocked` and `error` are final.
-   A reference still `pending` gets one further check 20–30 seconds later, unless its `stage` is
-   `awaiting_client`, which means no Paperpile browser extension is online to crawl it. A scheduled run
-   must retain the citation and record the observed blocker when no extractable PDF appears; it must not
-   invent highlights or full-text conclusions.
+   reference's outcome in `pdf_crawl` (e.g. `{ reference, status: 'AWAITING_CLIENT' }`): only a
+   crawl still in progress (`status: 'CRAWLING'` or `pending_uploads` without `files`) gets
+   one further check 20–30 seconds later. `AWAITING_CLIENT` means no Paperpile browser extension
+   is online to crawl it, and any failure `status` is final. When no extractable PDF appears, a
+   scheduled run must retain the citation, note the observed `status`, and never invent highlights
+   or full-text conclusions.
 3. Save to a shared library. Users may indicate a shared library they want to save new results to.
 4. Something else. If the user wants a different action to be performed, they can describe it here.
 

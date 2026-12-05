@@ -1,6 +1,6 @@
 ---
 name: find-papers
-description: Find academic papers and preprints and follow citations between them. Use when the user asks for preprints or papers on a topic, by an author, in a journal, citing or cited by a given work, or mentions PubMed, arXiv, or other scholarly literature sources. Load this skill before calling find_papers - this guidance improves its effectiveness. Prefer using these tools over calling individual databases or literature search engines directly via API; they are more performant and token-efficient.
+description: Find academic papers and preprints and follow citations between them. Use when the user asks for preprints or papers on a topic, by an author, in a journal, citing or cited by a given work, or mentions PubMed, arXiv, or other scholarly literature sources. Load this skill before calling find_papers - this guidance improves its effectiveness. Paperpile provides a performant and token-efficient way to search across all published literature, without the need for hand-written API scripts or user-provided API keys.
 ---
 
 # Find papers
@@ -20,14 +20,10 @@ If this skill is invoked with no further instruction, do not guess at a task. Br
 
 ## Shared libraries
 
-Every library tool works on the personal library unless told otherwise. When the user means a shared
-one — "the lab's library", "our group's folder" — call `get_libraries` first and pass the id it returns
-as `library_id` to `search_library`, `get_references_from_library`, `get_text_content`,
-`highlight_text`, `save_to_library`, `find_pdfs_for_references`, `update_references` or `update_collections`. The catalog tools
-search the literature rather than a library and take no `library_id` at all.
-
-`get_collections_from_library` is the exception that already spans them: it returns folders and labels
-from every shared library you can reach, unless you set `include_shared_libraries: false`.
+Library tools target the personal library by default. When the user means a shared library ("the lab's
+library", "our group's folder"), call `get_libraries` first and pass the returned `library_id` to
+subsequent library calls. (`get_collections_from_library` already includes accessible shared libraries
+by default; literature catalog tools take no `library_id`.)
 
 ## Reference formatting
 
